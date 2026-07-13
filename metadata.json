@@ -1,0 +1,6 @@
+{
+  "name": "StudyBudget AI",
+  "description": "An AI-powered budget helper and lifestyle survival simulator for international students.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
