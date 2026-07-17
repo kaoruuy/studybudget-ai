@@ -7,15 +7,16 @@ interface BudgetSettingsProps {
   categories: Category[];
   token: string | null;
   onRefresh: () => void;
+  baseCurrency: 'USD' | 'JPY';
 }
 
-export default function BudgetSettings({ budgets, categories, token, onRefresh }: BudgetSettingsProps) {
+export default function BudgetSettings({ budgets, categories, token, onRefresh, baseCurrency }: BudgetSettingsProps) {
   const currentMonthStr = new Date().toISOString().substring(0, 7); // "YYYY-MM"
   
   const [selectedMonth, setSelectedMonth] = useState(currentMonthStr);
   const [categoryId, setCategoryId] = useState('');
   const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState(baseCurrency);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const handleSaveBudget = async (e: React.FormEvent) => {
@@ -120,7 +121,7 @@ export default function BudgetSettings({ budgets, categories, token, onRefresh }
               <label className="block text-xs font-semibold text-[#57534e] mb-1">基準通貨</label>
               <select
                 value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
+                onChange={(e) => setCurrency(e.target.value as 'USD' | 'JPY')}
                 className="w-full bg-[#fafaf9] border border-[#d8d4c7] rounded-lg px-3 py-2 text-sm focus:outline-none"
               >
                 <option value="USD">USD ($)</option>

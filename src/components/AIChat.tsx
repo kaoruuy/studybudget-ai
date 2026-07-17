@@ -6,6 +6,12 @@ interface Message {
   content: string;
 }
 
+interface ChatSession {
+  id: number;
+  title: string;
+  updatedAt: string;
+}
+
 interface AIChatProps {
   token: string | null;
 }
@@ -19,6 +25,8 @@ export default function AIChat({ token }: AIChatProps) {
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [sessionId, setSessionId] = useState<number | null>(null);
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -28,6 +36,27 @@ export default function AIChat({ token }: AIChatProps) {
       containerRef.current.scrollTop = containerRef.current.scrollHeight;
     }
   }, [messages, loading]);
+
+  const loadSessions = async () => {
+    const response = await fetch('/api/chat-sessions', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (response.ok) setSessions(await response.json());
+  };
+
+  useEffect(() => {
+    if (token) void loadSessions();
+  }, [token]);
+
+  const openSession = async (id: number) => {
+    const response = await fetch(`/api/chat-sessions/${id}/messages`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (response.ok) {
+      setSessionId(id);
+      setMessages(await response.json());
+    }
+  };
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,12 +68,6 @@ export default function AIChat({ token }: AIChatProps) {
     setLoading(true);
 
     try {
-      // Create request payload including message and chat history (excluding the first greeting message to keep it clean)
-      const chatHistory = messages.slice(1).map(m => ({
-        role: m.role,
-        content: m.content
-      }));
-
       const response = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: {
@@ -53,14 +76,16 @@ export default function AIChat({ token }: AIChatProps) {
         },
         body: JSON.stringify({
           message: userMsg,
-          history: chatHistory
+          sessionId: sessionId || undefined
         })
       });
 
       if (!response.ok) throw new Error('Failed to get answer from financial helper');
       const data = await response.json();
+      setSessionId(data.sessionId);
 
       setMessages(prev => [...prev, { role: 'assistant', content: data.content }]);
+      void loadSessions();
     } catch (err: any) {
       console.error(err);
       setMessages(prev => [...prev, {
@@ -161,6 +186,21 @@ export default function AIChat({ token }: AIChatProps) {
 
       {/* 3. Guide/Quick Suggestions (Left Column in Desktop layout) */}
       <div className="lg:col-span-4 bg-[#fbf9f4] border border-[#eae6db] rounded-3xl p-5 shadow-sm h-fit space-y-4">
+        <button
+          onClick={() => { setSessionId(null); setMessages([]); }}
+          className="w-full p-2.5 bg-[#d97706] text-white rounded-xl text-xs font-bold"
+        >
+          新しい相談を始める
+        </button>
+        {sessions.slice(0, 8).map((session) => (
+          <button
+            key={session.id}
+            onClick={() => void openSession(session.id)}
+            className="w-full text-left p-2.5 bg-white border border-[#f0ede4] rounded-xl text-xs truncate"
+          >
+            {session.title}
+          </button>
+        ))}
         <h4 className="font-display font-bold text-sm text-[#1e1e1a] flex items-center gap-1.5 uppercase tracking-wider">
           <Sparkles className="w-4 h-4 text-[#d97706]" />
           よくある質問例

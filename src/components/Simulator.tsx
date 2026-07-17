@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { TrendingUp, Award, Calendar, DollarSign, Sparkles, HelpCircle, Loader2 } from 'lucide-react';
 import { Simulation } from '../types.ts';
 
 interface SimulatorProps {
   token: string | null;
+  baseCurrency: 'USD' | 'JPY';
 }
 
-export default function Simulator({ token }: SimulatorProps) {
+export default function Simulator({ token, baseCurrency }: SimulatorProps) {
   const [balance, setBalance] = useState('2500');
   const [goal, setGoal] = useState('9月末まで滞在維持し、8月に3日間のニューヨーク旅行をしたい');
   const [targetDate, setTargetDate] = useState('2026-09-30');
@@ -15,6 +16,14 @@ export default function Simulator({ token }: SimulatorProps) {
 
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any | null>(null);
+  const [history, setHistory] = useState<any[]>([]);
+
+  const loadHistory = async () => {
+    const response = await fetch('/api/simulations', { headers: { Authorization: `Bearer ${token}` } });
+    if (response.ok) setHistory(await response.json());
+  };
+
+  useEffect(() => { if (token) void loadHistory(); }, [token]);
 
   const handleSimulate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,6 +53,7 @@ export default function Simulator({ token }: SimulatorProps) {
       if (!response.ok) throw new Error('Simulation calculation failed');
       const data = await response.json();
       setResult(data);
+      void loadHistory();
     } catch (err: any) {
       alert(err.message || 'シミュレーションに失敗しました。');
     } finally {
@@ -88,7 +98,7 @@ export default function Simulator({ token }: SimulatorProps) {
           
           <form onSubmit={handleSimulate} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#57534e] mb-1">現在の保有残高 (USD) *</label>
+              <label className="block text-xs font-semibold text-[#57534e] mb-1">現在の保有残高 ({baseCurrency}) *</label>
               <div className="relative">
                 <input
                   type="number"
@@ -251,6 +261,24 @@ export default function Simulator({ token }: SimulatorProps) {
         </div>
 
       </div>
+
+      {history.length > 0 && (
+        <div className="bg-white border border-[#eae6db] rounded-2xl p-5">
+          <h3 className="font-bold text-sm mb-3">保存済みシミュレーション</h3>
+          <div className="space-y-2">
+            {history.slice(0, 5).map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setResult(item.result)}
+                className="w-full text-left p-3 rounded-xl border border-[#f0ede4] hover:bg-[#fffbeb]"
+              >
+                <div className="text-xs font-bold">{item.goal}</div>
+                <div className="text-[10px] text-[#78716c]">目標日 {item.targetDate}・{new Date(item.createdAt).toLocaleString()}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
     </div>
   );

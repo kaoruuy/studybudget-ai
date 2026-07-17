@@ -11,9 +11,11 @@ interface DashboardProps {
   token: string | null;
   onLogout: () => void;
   onTabChange: (tab: string) => void;
+  baseCurrency: 'USD' | 'JPY';
+  onBaseCurrencyChange: (currency: 'USD' | 'JPY') => Promise<void>;
 }
 
-export default function Dashboard({ user, transactions, budgets, categories, token, onLogout, onTabChange }: DashboardProps) {
+export default function Dashboard({ user, transactions, budgets, categories, token, onLogout, onTabChange, baseCurrency, onBaseCurrencyChange }: DashboardProps) {
   const currentMonthStr = new Date().toISOString().substring(0, 7); // "YYYY-MM"
 
   const [aiLoading, setAiLoading] = useState(false);
@@ -53,20 +55,15 @@ export default function Dashboard({ user, transactions, budgets, categories, tok
   const activeMonthTxs = transactions.filter(t => t.date.startsWith(currentMonthStr));
   const activeMonthBudgets = budgets.filter(b => b.month === currentMonthStr);
 
-  // Sum split by currency
-  const totalExpenseUSD = activeMonthTxs.filter(t => t.type === 'expense' && t.currency === 'USD').reduce((sum, t) => sum + t.amount, 0);
-  const totalExpenseJPY = activeMonthTxs.filter(t => t.type === 'expense' && t.currency === 'JPY').reduce((sum, t) => sum + t.amount, 0);
-  
-  const totalIncomeUSD = activeMonthTxs.filter(t => t.type === 'income' && t.currency === 'USD').reduce((sum, t) => sum + t.amount, 0);
-  const totalIncomeJPY = activeMonthTxs.filter(t => t.type === 'income' && t.currency === 'JPY').reduce((sum, t) => sum + t.amount, 0);
+  const totalExpense = activeMonthTxs.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.baseAmount, 0);
+  const totalIncome = activeMonthTxs.filter(t => t.type === 'income').reduce((sum, t) => sum + t.baseAmount, 0);
+  const currencySymbol = baseCurrency === 'USD' ? '$' : '¥';
 
   // Aggregate expenses per category name for charts
   const categoryExpensesMap: Record<string, number> = {};
   activeMonthTxs.filter(t => t.type === 'expense').forEach(tx => {
     const name = tx.categoryName || 'Other';
-    // For visual chart unity, let's normalize JPY to USD at an approximate rate of 150 if mixed, but display values comfortably
-    const usdEquivalent = tx.currency === 'JPY' ? tx.amount / 150 : tx.amount;
-    categoryExpensesMap[name] = (categoryExpensesMap[name] || 0) + usdEquivalent;
+    categoryExpensesMap[name] = (categoryExpensesMap[name] || 0) + tx.baseAmount;
   });
 
   const chartData = Object.entries(categoryExpensesMap).map(([name, val]) => ({
@@ -78,23 +75,17 @@ export default function Dashboard({ user, transactions, budgets, categories, tok
   const budgetWarnings = activeMonthBudgets.map(b => {
     // total spent matching this category in active month (in USD equivalent)
     const spentObj = activeMonthTxs.filter(t => t.type === 'expense' && t.categoryId === b.categoryId);
-    const totalSpent = spentObj.reduce((sum, t) => {
-      return sum + (t.currency === JPY_CURR_CHECK(b.currency) ? t.amount : t.currency === 'JPY' ? t.amount / 150 : t.amount);
-    }, 0);
+    const totalSpent = spentObj.reduce((sum, t) => sum + t.baseAmount, 0);
 
-    const ratio = b.amount > 0 ? (totalSpent / b.amount) * 100 : 0;
+    const ratio = b.baseAmount > 0 ? (totalSpent / b.baseAmount) * 100 : 0;
     return {
       categoryName: b.categoryName,
-      limit: b.amount,
+      limit: b.baseAmount,
       spent: totalSpent,
       ratio: Math.round(ratio),
-      currency: b.currency,
+      currency: b.baseCurrency,
     };
   }).filter(item => item.ratio >= 80);
-
-  function JPY_CURR_CHECK(bCurr: string) {
-    return bCurr;
-  }
 
   // Pre-defined category colors
   const COLORS = ['#d97706', '#15803d', '#0369a1', '#6b21a8', '#be123c', '#4d7c0f', '#c2410c', '#86198f', '#475569'];
@@ -114,13 +105,24 @@ export default function Dashboard({ user, transactions, budgets, categories, tok
         </div>
         
         {/* Logout trigger */}
-        <button
-          onClick={onLogout}
-          className="flex items-center gap-1.5 px-3.5 py-2 border border-[#eae6db] text-xs font-semibold rounded-xl text-[#78716c] hover:text-[#ef4444] hover:bg-[#fff5f5] transition-all"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          ログアウト
-        </button>
+        <div className="flex items-center gap-2">
+          <select
+            value={baseCurrency}
+            onChange={(event) => void onBaseCurrencyChange(event.target.value as 'USD' | 'JPY')}
+            className="px-3 py-2 border border-[#eae6db] text-xs font-semibold rounded-xl bg-white"
+            aria-label="基準通貨"
+          >
+            <option value="USD">USD基準</option>
+            <option value="JPY">JPY基準</option>
+          </select>
+          <button
+            onClick={onLogout}
+            className="flex items-center gap-1.5 px-3.5 py-2 border border-[#eae6db] text-xs font-semibold rounded-xl text-[#78716c] hover:text-[#ef4444] hover:bg-[#fff5f5] transition-all"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            ログアウト
+          </button>
+        </div>
       </div>
 
       {/* 2. Top Cumulative Performance Grid split by currency JPY and USD */}
@@ -133,10 +135,10 @@ export default function Dashboard({ user, transactions, budgets, categories, tok
             <TrendingDown className="w-4 h-4 text-[#d97706]" />
           </div>
           <div className="text-2xl font-mono font-bold text-[#1e1e1a]">
-            ${totalExpenseUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {currencySymbol}{totalExpense.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="text-[11px] text-[#22c55e] font-semibold mt-1">
-            収入: ${totalIncomeUSD.toLocaleString()}
+            収入: {currencySymbol}{totalIncome.toLocaleString()}
           </div>
         </div>
 
@@ -147,10 +149,10 @@ export default function Dashboard({ user, transactions, budgets, categories, tok
             <Landmark className="w-4 h-4 text-[#0284c7]" />
           </div>
           <div className="text-2xl font-mono font-bold text-[#1e1e1a]">
-            ¥{totalExpenseJPY.toLocaleString()}
+            {activeMonthTxs.length}件
           </div>
           <div className="text-[11px] text-[#22c55e] font-semibold mt-1">
-            収入: ¥{totalIncomeJPY.toLocaleString()}
+            基準通貨: {baseCurrency}
           </div>
         </div>
 
@@ -290,7 +292,7 @@ export default function Dashboard({ user, transactions, budgets, categories, tok
                     <div key={idx} className="flex items-center gap-1.5 text-xs font-sans">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[idx % COLORS.length] }}></span>
                       <span className="text-石-600 font-medium truncate">{item.name}:</span>
-                      <span className="font-mono font-bold text-stone-800">${item.amount.toLocaleString()}</span>
+                      <span className="font-mono font-bold text-stone-800">{currencySymbol}{item.amount.toLocaleString()}</span>
                     </div>
                   ))}
                 </div>

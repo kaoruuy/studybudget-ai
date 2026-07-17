@@ -16,6 +16,7 @@ export interface AuthRequest extends Request {
     uid: string;
     email: string;
     name?: string | null;
+    baseCurrency: 'USD' | 'JPY';
   };
 }
 

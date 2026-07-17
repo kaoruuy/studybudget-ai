@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 
 import { auth } from './lib/firebase.ts';
-import { Transaction, Budget, Category } from './types.ts';
+import { Transaction, Budget, Category, User } from './types.ts';
 import Login from './components/Login.tsx';
 import Dashboard from './components/Dashboard.tsx';
 import Transactions from './components/Transactions.tsx';
@@ -31,6 +31,7 @@ export default function App() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [profile, setProfile] = useState<User | null>(null);
   
   // Navigation
   const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard', 'transactions', 'budgets', 'simulator', 'chat'
@@ -74,6 +75,11 @@ export default function App() {
   const fetchUserFinanceData = async () => {
     if (!token) return;
     try {
+      const meResponse = await fetch('/api/me', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (meResponse.ok) setProfile(await meResponse.json());
+
       // Fetch Transactions
       const txResponse = await fetch('/api/transactions', {
         headers: { Authorization: `Bearer ${token}` }
@@ -106,6 +112,7 @@ export default function App() {
     } else {
       setTransactions([]);
       setBudgets([]);
+      setProfile(null);
     }
   }, [token]);
 
@@ -116,6 +123,17 @@ export default function App() {
     } catch (err) {
       console.error("Failed to logout:", err);
     }
+  };
+
+  const updateBaseCurrency = async (baseCurrency: 'USD' | 'JPY') => {
+    if (!token) return;
+    const response = await fetch('/api/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ baseCurrency }),
+    });
+    if (!response.ok) throw new Error('基準通貨の更新に失敗しました。');
+    setProfile(await response.json());
   };
 
   if (authChecking) {
@@ -310,6 +328,8 @@ export default function App() {
             token={token}
             onLogout={handleLogout}
             onTabChange={setActiveTab}
+            baseCurrency={profile?.baseCurrency || 'USD'}
+            onBaseCurrencyChange={updateBaseCurrency}
           />
         )}
 
@@ -328,11 +348,12 @@ export default function App() {
             categories={categories}
             token={token}
             onRefresh={fetchUserFinanceData}
+            baseCurrency={profile?.baseCurrency || 'USD'}
           />
         )}
 
         {activeTab === 'simulator' && (
-          <Simulator token={token} />
+          <Simulator token={token} baseCurrency={profile?.baseCurrency || 'USD'} />
         )}
 
         {activeTab === 'chat' && (

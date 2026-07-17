@@ -77,7 +77,7 @@ export default function Transactions({ transactions, categories, token, onRefres
     }
   };
 
-  // Convert PDF file to base64 and analyze
+  // Upload PDF as multipart data and analyze
   const handlePdfFileSelection = async (file: File) => {
     if (file.type !== 'application/pdf') {
       setPdfError('アップロードされたファイルはPDFではありません。クレジットカード明細などのPDFファイルを指定してください。');
@@ -88,17 +88,15 @@ export default function Transactions({ transactions, categories, token, onRefres
     setPdfError(null);
     setPdfAnalysisResult(null);
 
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const base64Str = reader.result as string;
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
         const response = await fetch('/api/transactions/upload-pdf', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`
           },
-          body: JSON.stringify({ pdfBase64: base64Str })
+          body: formData
         });
 
         if (!response.ok) {
@@ -121,15 +119,9 @@ export default function Transactions({ transactions, categories, token, onRefres
       } catch (err: any) {
         console.error('Statement PDF processing failure:', err);
         setPdfError(err.message || 'PDFの解析中にネットワークエラーが発生しました。');
-      } finally {
-        setPdfAnalyzing(false);
-      }
-    };
-    reader.onerror = () => {
-      setPdfError('ファイルの読み込みに失敗しました。');
+    } finally {
       setPdfAnalyzing(false);
-    };
-    reader.readAsDataURL(file);
+    }
   };
 
   // Bulk save parsed entries

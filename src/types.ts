@@ -10,6 +10,7 @@ export interface User {
   uid: string;
   email: string;
   name?: string;
+  baseCurrency: 'USD' | 'JPY';
 }
 
 export interface Transaction {
@@ -18,6 +19,9 @@ export interface Transaction {
   type: 'expense' | 'income';
   amount: number;
   currency: string;
+  exchangeRate: number;
+  baseAmount: number;
+  baseCurrency: 'USD' | 'JPY';
   categoryId: number;
   categoryName?: string; // Derived during select queries
   title: string;
@@ -34,6 +38,9 @@ export interface Budget {
   month: string; // YYYY-MM
   amount: number;
   currency: string;
+  exchangeRate: number;
+  baseAmount: number;
+  baseCurrency: 'USD' | 'JPY';
 }
 
 export interface Simulation {
@@ -43,7 +50,8 @@ export interface Simulation {
   currentBalance: number;
   targetDate: string; // YYYY-MM-DD
   plannedExpense: number;
-  resultText: string;
+  baseCurrency: 'USD' | 'JPY';
+  result: Record<string, unknown>;
   createdAt?: string;
 }
 

@@ -1,20 +1,17 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# StudyBudget AI
 
-# Run and deploy your AI Studio app
+留学生向けのReact + Express + PostgreSQL + Prisma + Gemini家計管理アプリです。
 
-This contains everything you need to run your app locally.
+## Local setup
 
-View your app in AI Studio: https://ai.studio/apps/2b89d765-2e7a-4899-8839-93c7aa5d88d1
+1. Node.js 22とPostgreSQLを用意します。
+2. `npm install`を実行します。
+3. `.env.example`を参考に`.env.local`を設定します。
+4. 初回だけ`npm run db:deploy`と`npm run db:seed`を実行します。
+5. `npm run dev`で起動します。
 
-## Run Locally
+## Render
 
-**Prerequisites:**  Node.js
+`render.yaml`からWebサービスとPostgreSQLを作成し、`GEMINI_API_KEY`と`FIREBASE_SERVICE_ACCOUNT_JSON`をSecretとして設定します。デプロイ時にPrisma migrationとカテゴリseedが実行されます。
 
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+初期Prisma migrationは旧Drizzle開発テーブルを削除します。既存データを保持する必要がある環境には適用しないでください。
