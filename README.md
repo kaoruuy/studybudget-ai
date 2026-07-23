@@ -19,5 +19,3 @@
 ## Render
 
 `render.yaml`からWebサービスとPostgreSQLを作成し、`GEMINI_API_KEY`と`FIREBASE_SERVICE_ACCOUNT_JSON`をSecretとして設定します。デプロイ時にPrisma migrationとカテゴリseedが実行されます。
-
-初期Prisma migrationは旧Drizzle開発テーブルを削除します。既存データを保持する必要がある環境には適用しないでください。

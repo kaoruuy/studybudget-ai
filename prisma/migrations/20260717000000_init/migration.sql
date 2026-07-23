@@ -1,6 +1,3 @@
-DROP TABLE IF EXISTS "chat_messages", "chat_sessions", "simulations", "exchange_rates", "budgets", "transactions", "categories", "users" CASCADE;
-DROP TYPE IF EXISTS "ChatRole", "TransactionType", "Currency" CASCADE;
-
 CREATE TYPE "Currency" AS ENUM ('USD', 'JPY');
 CREATE TYPE "TransactionType" AS ENUM ('expense', 'income');
 CREATE TYPE "ChatRole" AS ENUM ('user', 'assistant');
