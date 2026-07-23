@@ -2,6 +2,12 @@
 
 留学生向けのReact + Express + PostgreSQL + Prisma + Gemini家計管理アプリです。
 
+![StudyBudget AIのダッシュボード](./image.png)
+
+## 関連記事
+
+[StudyBudget AIの開発記事（Note）](https://note.com/kaoruuy/n/nfdfa54866dc7)
+
 ## Local setup
 
 1. Node.js 22とPostgreSQLを用意します。
